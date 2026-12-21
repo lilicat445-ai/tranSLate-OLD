@@ -7,3 +7,7 @@ data/dataset/*
 
 data/videos/*
 !data/videos/.gitkeep
+
+*.mp4
+*.mov
+videos/
