@@ -10,4 +10,4 @@ data/videos/*
 
 *.mp4
 *.mov
-videos/
+videos/utils/test_video_read.py
