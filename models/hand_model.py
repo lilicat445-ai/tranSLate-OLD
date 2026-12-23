@@ -1,7 +1,15 @@
 from typing import List
 
 import numpy as np
-import mediapipe as mp
+
+HAND_CONNECTIONS = [
+    (0,1), (1,2), (2,3), (3,4), # Thumb
+    (0,5), (5,6),(6,7), (7,8), # Index
+    (0,9), (9,10), (10,11), (11,12), # Middle
+    (0,13), (13,14), (14,15), (15,16), # Ring
+    (0,17), (17,18), (18,19), (19,20), # Pinky
+    (5,9), (9,13), (13,17), # Palm Bridges
+]
 
 
 class HandModel(object):
@@ -16,7 +24,7 @@ class HandModel(object):
     def __init__(self, landmarks: List[float]):
 
         # Define the connections
-        self.connections = mp.solutions.holistic.HAND_CONNECTIONS
+        self.connections = HAND_CONNECTIONS
 
         # Create feature vector (list of the angles between all the connections)
         landmarks = np.array(landmarks).reshape((21, 3))

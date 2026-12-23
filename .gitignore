@@ -11,3 +11,4 @@ data/videos/*
 *.mp4
 *.mov
 videos/utils/test_video_read.py
+*.task
