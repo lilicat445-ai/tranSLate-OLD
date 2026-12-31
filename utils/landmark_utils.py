@@ -4,7 +4,21 @@ import numpy as np
 import pickle as pkl
 import mediapipe as mp
 from utils.mediapipe_utils import mediapipe_detection
+import mediapipe as mp
+from mediapipe.tasks.python.vision import (
+    HolisticLandmarker,
+    HolisticLandmarkerOptions,
+    RunningMode,
+)
 
+MODEL_PATH = "models/holistic_landmarker.task"
+
+def create_holistic_landmarker(model_path: str = MODEL_PATH) -> HolisticLandmarker:
+    options = HolisticLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=model_path),
+        running_mode=RunningMode.VIDEO,
+    )
+    return HolisticLandmarker.create_from_options(options)
 
 def landmark_to_array(mp_landmark_list):
     """Return a np array of size (nb_keypoints x 3)"""
