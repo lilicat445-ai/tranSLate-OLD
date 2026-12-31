@@ -34,15 +34,20 @@ def extract_landmarks(results):
         )
     return pose, left_hand, right_hand
 
+def find_video_path(sign_name: str, video_name: str) -> str:
+    base_dir = os.path.join("data", "videos", sign_name)
+    for ext in (".mov", ".mp4", ".MOV", ".MP4"):
+        candidate = os.path.join(base_dir, f"{video_name}{ext}")
+        if os.path.exists(candidate):
+            return candidate
+    raise FileNotFoundError(f"No video found for '{video_name}' in '{base_dir}'")
 
-def save_landmarks_from_video(video_name):
+def save_landmarks_from_video(sign_name: str, video_name: str):
     landmark_list = {"pose": [], "left_hand": [], "right_hand": []}
-    sign_name = video_name.split("-")[0]
-
-    # Set the Video stream
-    cap = cv2.VideoCapture(
-        os.path.join("data", "videos", sign_name, video_name + ".mp4")
-    )
+    video_path = find_video_path(sign_name, video_name)
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        raise RuntimeError(f"Could not open video file: {video_path}")
     with mp.solutions.holistic.Holistic(
         min_detection_confidence=0.5, min_tracking_confidence=0.5
     ) as holistic:
