@@ -52,6 +52,31 @@ def process_video_frames(video_path: str, landmarker):
 
     return results_per_frame
 
+def build_landmark_arrays(results) -> dict[str, np.ndarray]:
+    pose_frames = []
+    lh_frames = []
+    rh_frames = []
+
+    for res in results:
+        extracted = extract_landmarks_from_result(res)
+        pose_frames.append(extracted["pose"])
+        lh_frames.append(extracted["left_hand"])
+        rh_frames.append(extracted["right_hand"])
+
+    return {
+        "pose": np.stack(pose_frames, axis=0),
+        "left_hand": np.stack(lh_frames, axis=0),
+        "right_hand": np.stack(rh_frames, axis=0),
+    }
+
+def save_video_landmarks(label: str, video_name: str, landmark_list: dict):
+    data_path = os.path.join("data", "dataset", label, video_name)
+    os.makedirs(data_path, exist_ok=True)
+
+    save_array(landmark_list["pose"], os.path.join(data_path, f"pose_{video_name}.pickle"))
+    save_array(landmark_list["left_hand"], os.path.join(data_path, f"lh_{video_name}.pickle"))
+    save_array(landmark_list["right_hand"], os.path.join(data_path, f"rh_{video_name}.pickle"))
+
 def _landmarks_to_array(landmarks, num_points: int, dims: int = 3) -> np.ndarray:
     if not landmarks:
         return np.zeros((num_points, dims), dtype=np.float32)
