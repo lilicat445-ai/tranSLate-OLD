@@ -4,6 +4,8 @@ import numpy as np
 import pickle as pkl
 import mediapipe as mp
 from utils.mediapipe_utils import mediapipe_detection
+from pathlib import Path
+from mediapipe.tasks.python import BaseOptions
 import mediapipe as mp
 from mediapipe.tasks.python.vision import (
     HolisticLandmarker,
@@ -19,6 +21,70 @@ def create_holistic_landmarker(model_path: str = MODEL_PATH) -> HolisticLandmark
         running_mode=RunningMode.VIDEO,
     )
     return HolisticLandmarker.create_from_options(options)
+
+def process_video_frames(video_path: str, landmarker):
+    cap = cv2.VideoCapture(video_path)
+    if not cap.isOpened():
+        raise RuntimeError(f"Could not open video: {video_path}")
+
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    if not fps or fps <= 0:
+        fps = 30.0
+    
+    frame_index = 0
+    results_per_frame = []
+
+    try:
+        while cap.isOpened():
+            ret, frame = cap.read()
+            if not ret or frame is None:
+                break
+            
+            rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+            timestamp_ms = int(round((frame_index * 1000.0) / fps))
+
+            detection_result = landmarker.detect_for_video(mp_image, timestamp_ms)
+            results_per_frame.append(detection_result)
+            frame_index += 1
+    finally:
+            cap.release()
+
+    return results_per_frame
+
+def _landmarks_to_array(landmarks, num_points: int, dims: int = 3) -> np.ndarray:
+    if not landmarks:
+        return np.zeros((num_points, dims), dtype=np.float32)
+
+    rows = []
+    for lm in landmarks[:num_points]:
+        row = [lm.x, lm.y, lm.z] if dims == 3 else [lm.x, lm.y]
+        rows.append(row)
+
+    arr = np.array(rows, dtype=np.float32)
+    if len(rows) < num_points:
+        pad = np.zeros((num_points - len(rows), dims), dtype=np.float32)
+        arr = np.vstack([arr, pad])
+    return arr
+
+
+def extract_landmarks_from_result(detection_result) -> dict[str, np.ndarray]:
+    return {
+        "pose": _landmarks_to_array(getattr(detection_result, "pose_landmarks", None), 33, dims=3),
+        "left_hand": _landmarks_to_array(getattr(detection_result, "left_hand_landmarks", None), 21, dims=3),
+        "right_hand": _landmarks_to_array(getattr(detection_result, "right_hand_landmarks", None), 21, dims=3),
+    }
+
+VIDEO_EXTENSIONS = {".mov", ".mp4"}
+
+def find_video_files(folder_path: str) -> list[Path]:
+    folder = Path(folder_path)
+    if not folder.exists():
+        return []
+    return sorted(
+        p for p in folder.iterdir()
+        if p.is_file() and p.suffix.lower() in VIDEO_EXTENSIONS
+    )
 
 def landmark_to_array(mp_landmark_list):
     """Return a np array of size (nb_keypoints x 3)"""
